@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Órdenes</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+    <h1>Gestión de Órdenes</h1>
+
+    
+    <section class="seccion-formulario">
+        <h2>Crear Nueva Orden</h2>
+        <form id="form-orden">
+            <div> 
+                <label for="equipo">Equipo (*):</label>
+                <input type="text" id="equipo">
+                <span id="error-equipo" style="color: red; font-size: 0.85em;"></span>
+            </div>
+            <div>
+                <label for="cliente">Cliente:</label>
+                <input type="text" id="cliente">
+            </div>
+            <div>
+                <label for="fecha">Fecha (*):</label>
+                <input type="date" id="fecha">
+                <span id="error-fecha" style="color: red; font-size: 0.85em;"></span>
+            </div>
+            <div>
+                <label for="tecnico">Técnico:</label>
+                <input type="text" id="tecnico">
+            </div>
+            <div>
+                <label for="descripcion">Descripción (*):</label>
+                <textarea id="descripcion" rows="3"></textarea>
+                <span id="error-descripcion" style="color: red; font-size: 0.85em;"></span>
+            </div>
+            <button type="submit">Crear Orden</button>
+        </form>
+    </section>
+
+    <hr style="margin: 20px 0;">
+        <div style="margin: 15px 0;">
+        <input type="text" id="input-buscador" placeholder="Buscar por equipo, cliente o descripción..." style="width: 100%; padding: 8px; box-sizing: border-box;">
+        </div>
+    
+    <div class="filtros">
+        <button id="btn-todas">Todas</button>
+        <button id="btn-abiertas">Abiertas</button>
+        <button id="btn-cerradas">Cerradas</button>
+    </div>
+
+    
+    <p id="contador">Mostrando 0 de 0 órdenes</p>
+
+    
+    <div id="contenedor-ordenes"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
