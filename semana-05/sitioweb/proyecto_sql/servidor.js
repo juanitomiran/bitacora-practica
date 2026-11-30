@@ -68,6 +68,15 @@ app.put('/ordenes/:id', (req, res) => {
     res.json({ mensaje: 'Estado actualizado correctamente' });
 });
 
+app.delete('/ordenes/:id', (req, res) => {
+    const { id } = req.params;
+
+    const consulta = db.prepare('DELETE FROM ordenes WHERE id = ?');
+    consulta.run(id);
+
+    res.json({ mensaje: 'Orden eliminada correctamente' });
+});
+
 app.listen(PORT, () => {
     console.log(`Servidor funcionando en http://localhost:${PORT}`);
 });

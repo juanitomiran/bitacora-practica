@@ -5,16 +5,31 @@ const contadorOrdenes = document.getElementById('contador');
 const formOrden = document.getElementById('form-orden');
 const inputBuscador = document.getElementById('input-buscador');
 
+const statTotal = document.getElementById('stat-total');
+const statAbiertas = document.getElementById('stat-abiertas');
+const statCerradas = document.getElementById('stat-cerradas');
+
 const btnTodas = document.getElementById('btn-todas');
 const btnAbiertas = document.getElementById('btn-abiertas');
 const btnCerradas = document.getElementById('btn-cerradas');
 
 let filtroActual = 'todas';
 
+function actualizarEstadisticas() {
+  const total = ordenes.length;
+  const abiertas = ordenes.filter(o => o.estado === 'abierta').length;
+  const cerradas = ordenes.filter(o => o.estado === 'cerrada').length;
+
+  statTotal.textContent = total;
+  statAbiertas.textContent = abiertas;
+  statCerradas.textContent = cerradas;
+}
+
 async function cargarOrdenesDesdeServidor() {
   try {
     const respuesta = await fetch('/ordenes');
     ordenes = await respuesta.json();
+    actualizarEstadisticas();
     aplicarFiltroActual();
   } catch (error) {
     console.error('Error al cargar órdenes:', error);
@@ -26,7 +41,7 @@ function mostrarOrdenes(lista) {
   contenedorOrdenes.innerHTML = '';
 
   if (lista.length === 0) {
-    contenedorOrdenes.innerHTML = '<p>No hay órdenes en este estado o coincidencia</p>';
+    contenedorOrdenes.innerHTML = '<p class="sin-resultados">No hay órdenes en este estado o coincidencia</p>';
     contadorOrdenes.textContent = `Mostrando 0 de ${ordenes.length} órdenes`;
     return;
   }
@@ -35,25 +50,26 @@ function mostrarOrdenes(lista) {
 
   lista.forEach(orden => {
     const tarjeta = document.createElement('div');
-    tarjeta.style.border = "1px solid #ccc";
-    tarjeta.style.padding = "12px";
-    tarjeta.style.margin = "10px 0";
-    tarjeta.style.borderRadius = "6px";
+    tarjeta.className = `tarjeta-orden estado-${orden.estado}`;
 
     const opcionAbiertaDisabled = orden.estado === 'cerrada' ? 'disabled' : '';
 
     tarjeta.innerHTML = `
-      <h3>${orden.equipo} (ID: ${orden.id})</h3>
+      <div class="tarjeta-header">
+        <h3>${orden.equipo} <span class="badge-id">#${orden.id}</span></h3>
+        <button class="btn-eliminar" onclick="eliminarOrden(${orden.id})">Eliminar</button>
+      </div>
       <p><strong>Cliente:</strong> ${orden.cliente || 'N/A'}</p>
       <p><strong>Fecha:</strong> ${orden.fecha}</p>
       <p><strong>Técnico:</strong> ${orden.tecnico || 'N/A'}</p>
       <p><strong>Descripción:</strong> ${orden.descripcion || 'Sin descripción'}</p>
-      <p><strong>Estado:</strong> 
+      <div class="tarjeta-footer">
+        <label><strong>Estado:</strong></label>
         <select onchange="cambiarEstado(${orden.id}, this.value)">
           <option value="abierta" ${orden.estado === 'abierta' ? 'selected' : ''} ${opcionAbiertaDisabled}>abierta</option>
           <option value="cerrada" ${orden.estado === 'cerrada' ? 'selected' : ''}>cerrada</option>
         </select>
-      </p>
+      </div>
     `;
     contenedorOrdenes.appendChild(tarjeta);
   });
@@ -82,6 +98,26 @@ window.cambiarEstado = async function(id, nuevoEstado) {
   }
 };
 
+window.eliminarOrden = async function(id) {
+  const confirmar = confirm(`¿Seguro que deseas eliminar la orden #${id}?`);
+  if (!confirmar) return;
+
+  try {
+    await fetch(`/ordenes/${id}`, {
+      method: 'DELETE'
+    });
+
+    await cargarOrdenesDesdeServidor();
+  } catch (error) {
+    console.error('Error al eliminar orden:', error);
+  }
+};
+
+function actualizarBotonesFiltro(botonActivo) {
+  [btnTodas, btnAbiertas, btnCerradas].forEach(btn => btn.classList.remove('activo'));
+  botonActivo.classList.add('activo');
+}
+
 function aplicarFiltroActual() {
   const textoBusqueda = inputBuscador.value.toLowerCase().trim();
 
@@ -107,9 +143,23 @@ function aplicarFiltroActual() {
   mostrarOrdenes(listaFiltrada);
 }
 
-btnTodas.addEventListener('click', () => { filtroActual = 'todas'; aplicarFiltroActual(); });
-btnAbiertas.addEventListener('click', () => { filtroActual = 'abierta'; aplicarFiltroActual(); });
-btnCerradas.addEventListener('click', () => { filtroActual = 'cerrada'; aplicarFiltroActual(); });
+btnTodas.addEventListener('click', () => {
+  filtroActual = 'todas';
+  actualizarBotonesFiltro(btnTodas);
+  aplicarFiltroActual();
+});
+
+btnAbiertas.addEventListener('click', () => {
+  filtroActual = 'abierta';
+  actualizarBotonesFiltro(btnAbiertas);
+  aplicarFiltroActual();
+});
+
+btnCerradas.addEventListener('click', () => {
+  filtroActual = 'cerrada';
+  actualizarBotonesFiltro(btnCerradas);
+  aplicarFiltroActual();
+});
 
 inputBuscador.addEventListener('input', () => {
   aplicarFiltroActual();
@@ -131,21 +181,21 @@ formOrden.addEventListener('submit', async (e) => {
   let hayError = false;
 
   if (!equipo) {
-    document.getElementById('error-equipo').textContent = ' El equipo es obligatorio.';
+    document.getElementById('error-equipo').textContent = 'El equipo es obligatorio.';
     hayError = true;
   }
 
   const hoy = new Date().toISOString().split('T')[0];
   if (!fecha) {
-    document.getElementById('error-fecha').textContent = ' Debe seleccionar una fecha.';
+    document.getElementById('error-fecha').textContent = 'Debe seleccionar una fecha.';
     hayError = true;
   } else if (fecha > hoy) {
-    document.getElementById('error-fecha').textContent = ' La fecha no puede ser futura.';
+    document.getElementById('error-fecha').textContent = 'La fecha no puede ser futura.';
     hayError = true;
   }
 
   if (descripcion.length < 10) {
-    document.getElementById('error-descripcion').textContent = ' La descripción debe tener al menos 10 caracteres.';
+    document.getElementById('error-descripcion').textContent = 'La descripción debe tener al menos 10 caracteres.';
     hayError = true;
   }
 
